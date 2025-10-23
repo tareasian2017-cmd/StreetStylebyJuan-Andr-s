@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Tienda Maquillaje - Demo</title>
+  <meta name="description" content="Tienda demo de maquillaje — HTML, CSS y JS en un solo archivo. Carrito con Map, filtro, totales y PayPal sandbox."/>
+  <style>
+    /* BRANDING: Maquillaje (rosas / dorado) */
+    :root{
+      --bg: #fff7fb;
+      --panel: #fff0f6;
+      --card: #fff;
+      --text:#2b2b2b;
+      --muted:#6b6b6b;
+      --accent:#d63384; /* rosa fuerte */
+      --accent-2:#f59bb1; /* rosa claro */
+      --gold:#d4af37;
+      --border:#f0dfe6;
+      --ok:#16a34a; --warn:#dc3545; --info:#0d6efd;
+    }
+    *{box-sizing:border-box}
+    body{font-family:Inter,system-ui,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);margin:0;padding:20px}
+    header{background:linear-gradient(90deg,var(--panel),#fff);padding:18px;border-radius:12px;display:flex;gap:18px;align-items:center}
+    .brand{display:flex;flex-direction:column}
+    h1{margin:0;color:var(--accent);font-size:20px}
+    p.slogan{margin:4px 0 0;color:var(--muted)}
+    .controls{margin-left:auto;display:flex;flex-direction:column;gap:8px}
+    select{background:transparent;color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px 10px}
+
+    main{display:grid;grid-template-columns:1fr 360px;gap:18px;margin-top:18px}
+
+    /* Productos */
+    #productos{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+    .producto{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;flex-direction:column;align-items:stretch}
+    .producto img{width:100%;height:260px;object-fit:cover;border-radius:10px;background:#f7eef3}
+    .meta{padding:8px 0;flex:1}
+    .meta h3{margin:0 0 6px;font-size:16px}
+    .meta p{margin:0;color:var(--muted);font-size:14px}
+    .producto .precio{font-weight:700;margin-top:8px}
+    .button{background:linear-gradient(180deg,var(--accent),var(--accent-2));border:none;color:#fff;padding:10px;border-radius:8px;cursor:pointer;margin-top:10px}
+
+    /* Carrito */
+    .carrito{background:var(--panel);padding:16px;border-radius:12px}
+    .carrito h2{margin:0 0 10px}
+    #lista-carrito{list-style:none;padding:0;margin:10px 0 0}
+    #lista-carrito li{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+    .qty{display:flex;align-items:center;gap:6px}
+    .qty button{border:1px solid var(--border);background:transparent;color:var(--text);border-radius:6px;padding:6px 8px;cursor:pointer}
+    .remove{background:var(--warn);color:#fff;border:none;border-radius:6px;padding:6px 10px;cursor:pointer}
+    .totales p{margin:6px 0}.totales .total{font-size:18px}
+    .acciones{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+    .vaciar{background:transparent;border:1px solid var(--warn);color:var(--warn);padding:10px 12px;border-radius:8px;cursor:pointer}
+    .finalizar{background:var(--gold);color:#111;border:none;padding:10px 12px;border-radius:8px;cursor:pointer}
+    .pago{margin-top:16px;background:var(--card);padding:12px;border-radius:10px}
+    .hint{background:#fff;border:1px dashed var(--border);padding:10px;border-radius:8px;color:var(--muted);font-size:14px}
+
+    /* Responsive */
+    @media (max-width:980px){main{grid-template-columns:1fr} .controls{order:3;width:100%}}
+  </style>
+</head>
+<body>
+  <header role="banner">
+    <div class="brand">
+      <h1>Blossom Beauty</h1>
+      <p class="slogan">Maquillaje profesional — entrega rápida</p>
+    </div>
+
+    <div class="controls" role="region" aria-label="Filtros">
+      <label for="categoria">Filtrar por categoría</label>
+      <select id="categoria" name="categoria" aria-label="Filtrar por categoría">
+        <option value="todos">Todos</option>
+        <option value="Labiales">Labiales</option>
+        <option value="Rostro">Rostro</option>
+        <option value="Ojos">Ojos</option>
+        <option value="Brochas">Brochas</option>
+      </select>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section id="productos" aria-live="polite" aria-busy="false"></section>
+
+    <aside class="carrito" aria-label="Carrito de compras">
+      <h2>🛒 Carrito</h2>
+      <p><strong>Items: <span id="cantidad-carrito">0</span></strong></p>
+      <ul id="lista-carrito"></ul>
+
+      <div class="totales">
+        <p>Subtotal: <strong id="subtotal-text">$0,00</strong></p>
+        <p>Descuento: <strong id="descuento-text">$0,00</strong></p>
+        <p>Impuestos: <strong id="impuestos-text">$0,00</strong></p>
+        <p class="total">Total: <strong id="total-text">$0,00</strong></p>
+      </div>
+
+      <div class="acciones">
+        <button id="btn-vaciar" class="vaciar" type="button">🧼 Vaciar</button>
+        <button id="btn-finalizar" class="finalizar" type="button">✅ Finalizar</button>
+      </div>
+
+      <div class="pago">
+        <h3>💳 Método de pago</h3>
+        <div id="paypal-button-container" style="margin-top:10px; display:none;"></div>
+        <p class="hint">Para pruebas: PayPal sandbox (client-id: <code>sb</code>)</p>
+      </div>
+    </aside>
+
+    <div id="hints-vacios" class="hint" style="margin-top:16px;display:none"></div>
+  </main>
+
+  <!-- PayPal SDK (sandbox) -->
+  <script src="https://www.paypal.com/sdk/js?client-id=sb&currency=USD&components=buttons,funding-eligibility"></script>
+
+  <script>
+    /* CONFIG */
+    const MONEDA   = 'COP';
+    const LOCALE   = 'es-CO';
+    const TAX_RATE = 0.19; // IVA simulado
+    const DESCUENTO = 0.00;
+
+    /* DATASET: 8 productos de maquillaje (ejemplos) */
+    const productos = [
+      { id: 1, nombre: "Labial Líquido Velvet", precio: 45000, categoria: "Labiales", img: "https://images.unsplash.com/photo-1522337660859-02fbefca4702?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=5c6d3a9f7b4b2d0f1b3a6b1d7e8f9a2b" },
+      { id: 2, nombre: "Paleta Sombras Nude", precio: 82000, categoria: "Ojos", img: "https://images.unsplash.com/photo-1600180758895-9fbf5d7d9f30?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=1a7a2a4c3b4f5d6e7f8a9b0c1d2e3f4a" },
+      { id: 3, nombre: "Base Líquida Larga Duración", precio: 92000, categoria: "Rostro", img: "https://images.unsplash.com/photo-1580910051070-d8b9f3b6c6f9?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=7a3b9f1d2c4b5a6e7d8c9b0a1f2e3d4c" },
+      { id: 4, nombre: "Máscara Volumen Extremo", precio: 38000, categoria: "Ojos", img: "https://images.unsplash.com/photo-1598511720489-6b2f8f0d9e45?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=2b4c6d8e9f0a1b2c3d4e5f6a7b8c9d0e" },
+      { id: 5, nombre: "Rubor en Crema Rosé", precio: 35000, categoria: "Rostro", img: "https://images.unsplash.com/photo-1545239351-1141bd82e8a6?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=3c2b1a9f8e7d6c5b4a3f2e1d0c9b8a7f" },
+      { id: 6, nombre: "Set Brochas Pro (5 pcs)", precio: 76000, categoria: "Brochas", img: "https://images.unsplash.com/photo-1519744792095-2f2205e87b6f?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a" },
+      { id: 7, nombre: "Delineador Líquido Precision", precio: 27000, categoria: "Ojos", img: "https://images.unsplash.com/photo-1606813902819-6c3c8b2b6c0c?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b" },
+      { id: 8, nombre: "Gloss Iluminador", precio: 22000, categoria: "Labiales", img: "https://images.unsplash.com/photo-1543353071-087092ec393a?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c" }
+    ];
+
+    /* ESTADO */
+    let carrito = new Map();
+
+    const el = {
+      contProds: document.getElementById('productos'),
+      lista:     document.getElementById('lista-carrito'),
+      subtotal:  document.getElementById('subtotal-text'),
+      impuestos: document.getElementById('impuestos-text'),
+      descuento: document.getElementById('descuento-text'),
+      total:     document.getElementById('total-text'),
+      cantidad:  document.getElementById('cantidad-carrito'),
+      select:    document.getElementById('categoria'),
+      btnVaciar: document.getElementById('btn-vaciar'),
+      btnFinal:  document.getElementById('btn-finalizar'),
+      paypal:    document.getElementById('paypal-button-container'),
+      hints:     document.getElementById('hints-vacios')
+    };
+
+    const money = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: MONEDA });
+
+    /* RENDER */
+    function renderProductos(lista){
+      el.contProds.setAttribute('aria-busy','true');
+      el.contProds.innerHTML = '';
+
+      if (!Array.isArray(lista) || lista.length === 0){
+        el.hints.style.display = 'block';
+        el.hints.innerHTML = 'Aún no hay productos para mostrar. Edita el array <code>productos</code> en el script.';
+        el.contProds.setAttribute('aria-busy','false');
+        return;
+      } else { el.hints.style.display = 'none'; }
+
+      lista.forEach(p=>{
+        const card = document.createElement('article');
+        card.className = 'producto';
+        card.innerHTML = `
+          <img src="${p.img}" alt="${p.nombre}">
+          <div class="meta">
+            <h3>${p.nombre}</h3>
+            <p>${p.categoria}</p>
+            <div class="precio">${money.format(Number(p.precio)||0)}</div>
+            <button class="button" data-add="${p.id}">Agregar al carrito</button>
+          </div>`;
+        const img = card.querySelector('img');
+        img.addEventListener('error', ()=>{ img.src = 'https://via.placeholder.com/420x600?text=Producto'; img.alt = p.nombre + ' (imagen no disponible)'; });
+        el.contProds.appendChild(card);
+      });
+      el.contProds.setAttribute('aria-busy','false');
+    }
+
+    /* FILTRO */
+    function filtrar(){
+      const sel = el.select.value;
+      const data = sel === 'todos' ? productos : productos.filter(p => String(p.categoria) === sel);
+      renderProductos(data);
+      localStorage.setItem('filtro_categoria', sel);
+    }
+    function cargarFiltro(){ const f = localStorage.getItem('filtro_categoria'); if (f) el.select.value = f; }
+
+    /* CARRITO */
+    function persist(){ localStorage.setItem('carrito', JSON.stringify(Array.from(carrito.entries()))); }
+    function load(){ const data = localStorage.getItem('carrito'); if (data){ carrito = new Map(JSON.parse(data)); } }
+
+    function totales(){
+      const subtotal = [...carrito.values()].reduce((a,i)=> a + Number(i.precio||0)*Number(i.cantidad||0), 0);
+      const desc = Math.min(DESCUENTO, subtotal);
+      const base = subtotal - desc;
+      const impuestos = +(base * TAX_RATE).toFixed(2);
+      const total = +(base + impuestos).toFixed(2);
+      const cantidad = [...carrito.values()].reduce((a,i)=> a + Number(i.cantidad||0), 0);
+      return { subtotal, descuento: desc, impuestos, total, cantidad };
+    }
+
+    function pintarCarrito(){
+      el.lista.innerHTML = '';
+      carrito.forEach(it=>{
+        const li = document.createElement('li');
+        li.innerHTML = `
+          <span>${it.nombre} — ${money.format(it.precio)} x ${it.cantidad}</span>
+          <div class="qty">
+            <button aria-label="Disminuir" data-dec="${it.id}">−</button>
+            <span>${it.cantidad}</span>
+            <button aria-label="Aumentar" data-inc="${it.id}">+</button>
+            <button class="remove" aria-label="Eliminar" data-del="${it.id}">❌</button>
+          </div>`;
+        el.lista.appendChild(li);
+      });
+      const {subtotal,descuento,impuestos,total,cantidad} = totales();
+      el.subtotal.textContent  = money.format(subtotal);
+      el.descuento.textContent = money.format(descuento);
+      el.impuestos.textContent = money.format(impuestos);
+      el.total.textContent     = money.format(total);
+      el.cantidad.textContent  = cantidad;
+
+      el.paypal.style.display = total > 0 ? 'block' : 'none';
+      renderPayPal(total);
+    }
+
+    function add(id){
+      const p = productos.find(x=> x.id === id);
+      if(!p) return alert('Producto no encontrado.');
+      const it = carrito.get(id);
+      if (it) it.cantidad++; else carrito.set(id, {...p, cantidad:1});
+      persist(); pintarCarrito();
+    }
+    function dec(id){ const it = carrito.get(id); if(!it) return; it.cantidad--; if (it.cantidad<=0) carrito.delete(id); persist(); pintarCarrito(); }
+    function del(id){ carrito.delete(id); persist(); pintarCarrito(); }
+
+    /* PAYPAL */
+    let paypalRenderedTotal = null;
+    function renderPayPal(total){
+      if(!window.paypal) return;
+      if(total <= 0){ paypalRenderedTotal=null; el.paypal.innerHTML=''; return; }
+      if(paypalRenderedTotal === total && el.paypal.childElementCount > 0) return;
+
+      paypalRenderedTotal = total;
+      el.paypal.innerHTML = '';
+      paypal.Buttons({
+        style:{layout:'vertical'},
+        createOrder:(data,actions)=>actions.order.create({ purchase_units:[{ amount:{ value: total.toFixed(2), currency_code: MONEDA } }] }),
+        onApprove:(data,actions)=>actions.order.capture().then(d=>{
+          alert(`¡Pago aprobado! Gracias.`);
+          carrito.clear(); persist(); pintarCarrito();
+        }),
+        onError:(err)=>{ console.error(err); alert('Error con el pago.'); }
+      }).render('#paypal-button-container');
+    }
+
+    /* EVENTOS */
+    document.addEventListener('click', e=>{
+      const addBtn=e.target.closest('[data-add]'); if(addBtn) add(+addBtn.dataset.add);
+      const incBtn=e.target.closest('[data-inc]'); if(incBtn) add(+incBtn.dataset.inc);
+      const decBtn=e.target.closest('[data-dec]'); if(decBtn) dec(+decBtn.dataset.dec);
+      const delBtn=e.target.closest('[data-del]'); if(delBtn) del(+delBtn.dataset.del);
+    });
+    el.select.addEventListener('change', filtrar);
+    el.btnVaciar.addEventListener('click', ()=>{ if(confirm('¿Vaciar carrito?')){ carrito.clear(); persist(); pintarCarrito(); }});
+    el.btnFinal.addEventListener('click', ()=>{ if(carrito.size===0) return alert('Carrito vacío.'); alert('Pedido confirmado (simulado).'); carrito.clear(); persist(); pintarCarrito(); });
+
+    /* INIT */
+    (function init(){
+      cargarFiltro(); renderProductos(productos); load(); pintarCarrito(); document.getElementById('main')?.focus({preventScroll:true});
+    })();
+  </script>
+</body>
+</html>
